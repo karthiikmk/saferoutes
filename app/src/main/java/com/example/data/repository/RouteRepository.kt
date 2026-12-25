@@ -10,13 +10,11 @@ import com.example.data.model.RouteStop
 import com.example.data.model.RouteTips
 import com.example.data.model.SafeRoutePlan
 import com.example.data.model.CarDetails
-import com.example.data.routing.HighwayCorridorEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 enum class RoutingEngineMode(val label: String) {
     AUTO("Auto (AI / Offline)"),
-    DETERMINISTIC("Highway Engine (Offline / Zero AI)"),
     GEMINI("Google Gemini"),
     CLAUDE("Anthropic Claude"),
     SILICONFLOW("SiliconFlow DeepSeek")
@@ -145,9 +143,6 @@ class RouteRepository(
 
         // 2. Local fallback modes if no cloud configuration is active or connected
         return when (mode) {
-            RoutingEngineMode.DETERMINISTIC -> {
-                Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
-            }
             RoutingEngineMode.CLAUDE -> {
                 claudeService.generateSafeRoute(origin, destination, notes, algorithmPrompt)
             }
@@ -155,7 +150,7 @@ class RouteRepository(
                 geminiService.generateSafeRoute(origin, destination, notes, algorithmPrompt)
             }
             RoutingEngineMode.SILICONFLOW -> {
-                Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+                Result.failure(IllegalStateException("No SiliconFlow API key is configured in Firestore config."))
             }
             RoutingEngineMode.AUTO -> {
                 geminiService.generateSafeRoute(origin, destination, notes, algorithmPrompt)

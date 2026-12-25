@@ -2,7 +2,6 @@ package com.example.data.api
 
 import android.util.Log
 import com.example.data.model.SafeRoutePlan
-import com.example.data.routing.HighwayCorridorEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -79,21 +78,21 @@ class SiliconFlowRouteService(
             val response = client.newCall(request).execute()
             if (!response.isSuccessful) {
                 Log.w("SiliconFlowRoute", "SiliconFlow API returned code ${response.code}")
-                return@withContext Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+                return@withContext Result.failure(IllegalStateException("SiliconFlow request failed (HTTP ${response.code}). Check the API key and model."))
             }
 
             val responseBody = response.body?.string().orEmpty()
             val text = parseResponse(responseBody)
 
             if (text.isBlank()) {
-                return@withContext Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+                return@withContext Result.failure(IllegalStateException("SiliconFlow returned an empty answer."))
             }
 
             val parsedPlan = geminiService.parseFormattedText(text, origin, destination)
             Result.success(parsedPlan)
         } catch (e: Exception) {
             Log.e("SiliconFlowRoute", "SiliconFlow call failed", e)
-            Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+            Result.failure(IllegalStateException("SiliconFlow request failed: ${e.message}"))
         }
     }
 

@@ -3,7 +3,6 @@ package com.example.data.api
 import android.util.Log
 import com.example.BuildConfig
 import com.example.data.model.SafeRoutePlan
-import com.example.data.routing.HighwayCorridorEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -41,8 +40,8 @@ class ClaudeRouteService(
         val model = if (!customModelName.isNullOrBlank()) customModelName else "claude-3-5-haiku-20241022"
 
         if (apiKey.isNullOrBlank() || apiKey == "MY_CLAUDE_API_KEY") {
-            Log.d("ClaudeRouteService", "No Claude API key found. Delegating to HighwayCorridorEngine")
-            return@withContext Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+            Log.d("ClaudeRouteService", "No Claude API key found. Route generation needs one")
+            return@withContext Result.failure(IllegalStateException("No Claude API key is configured."))
         }
 
         val prompt = buildClaudeUserPrompt(origin, destination, routeNotes)
@@ -76,22 +75,22 @@ class ClaudeRouteService(
 
             val response = client.newCall(request).execute()
             if (!response.isSuccessful) {
-                Log.w("ClaudeRouteService", "Claude API returned code ${response.code}, falling back to deterministic engine")
-                return@withContext Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+                Log.w("ClaudeRouteService", "Claude API returned code ${response.code}")
+                return@withContext Result.failure(IllegalStateException("Claude request failed (HTTP ${response.code}). Check the API key and model."))
             }
 
             val responseBody = response.body?.string().orEmpty()
             val text = parseClaudeResponse(responseBody)
 
             if (text.isBlank()) {
-                return@withContext Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+                return@withContext Result.failure(IllegalStateException("Claude returned an empty answer."))
             }
 
             val parsedPlan = geminiService.parseFormattedText(text, origin, destination)
             Result.success(parsedPlan)
         } catch (e: Exception) {
             Log.e("ClaudeRouteService", "Claude call failed", e)
-            Result.success(HighwayCorridorEngine.resolveSafeRoute(origin, destination))
+            Result.failure(IllegalStateException("Claude request failed: ${e.message}"))
         }
     }
 

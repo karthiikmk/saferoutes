@@ -8,7 +8,6 @@ import com.example.data.local.UserSessionManager
 import com.example.data.model.AppThemeMode
 import com.example.data.model.CarDetails
 import com.example.data.repository.RoutingEngineMode
-import com.example.data.routing.HighwayCorridorEngine
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -52,32 +51,16 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `verify deterministic highway corridor engine without AI`() {
-        val plan = HighwayCorridorEngine.resolveSafeRoute("Adyar, Chennai", "Indiranagar, Bengaluru")
-        assertNotNull(plan)
-        assertTrue(plan.mapsUrl.startsWith("https://www.google.com/maps/dir/"))
-        assertTrue(plan.mapsUrl.contains("Vandalur+Outer+Ring+Road+Toll+Plaza+Chennai+ORR"))
-        assertTrue(plan.stops.isNotEmpty())
-        assertTrue(plan.verifyLine.contains("✅ Road numbers used"))
-        assertNotNull(plan.parking.bestLotMapLink)
-    }
-
-    @Test
-    fun `verify claude service falls back gracefully when key is placeholder`() = runBlocking {
-        val claudeService = ClaudeRouteService()
-        val result = claudeService.generateSafeRoute("Bandra West, Mumbai", "Panaji, Goa")
-        assertTrue(result.isSuccess)
-        val plan = result.getOrNull()
-        assertNotNull(plan)
-        assertTrue(plan!!.mapsUrl.contains("Khalapur+Toll+Plaza+Mumbai+Pune+Expressway"))
+    fun `claude service reports an error without a real key`() = runBlocking {
+        val result = ClaudeRouteService().generateSafeRoute("Bandra West, Mumbai", "Panaji, Goa")
+        assertTrue(result.isFailure)
     }
 
     @Test
     fun `verify routing engine modes`() {
-        assertEquals(5, RoutingEngineMode.values().size)
+        assertEquals(4, RoutingEngineMode.values().size)
         assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.CLAUDE))
         assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.GEMINI))
-        assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.DETERMINISTIC))
     }
 
     @Test
@@ -114,6 +97,14 @@ class ExampleRobolectricTest {
         assertEquals("test-gemini-key", sessionManager.geminiApiKey.value)
         assertEquals("test-claude-key", sessionManager.claudeApiKey.value)
         assertEquals("test-google-key", sessionManager.googlePlacesApiKey.value)
+    }
+
+    @Test
+    fun `saved session without google sign-in is logged out`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        UserSessionManager(context).signInWithGoogle("demo@example.com", "Demo Driver")
+
+        assertEquals(false, UserSessionManager(context).userProfile.value.isLoggedIn)
     }
 
     @Test

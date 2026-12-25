@@ -51,16 +51,13 @@ class UserSessionManager(context: Context) {
             )
         }
 
-        val isLoggedIn = prefs.getBoolean(KEY_IS_LOGGED_IN, false)
-        val email = prefs.getString(KEY_EMAIL, "") ?: ""
-        val name = prefs.getString(KEY_DISPLAY_NAME, "") ?: ""
-        val hasSetup = prefs.getBoolean(KEY_HAS_COMPLETED_SETUP, false)
+        // Only a Firebase (Google) session counts as signed in.
         return GoogleUserProfile(
-            email = email,
-            displayName = name,
+            email = "",
+            displayName = "",
             photoUrl = "",
-            isLoggedIn = isLoggedIn && email.isNotBlank(),
-            hasCompletedVehicleSetup = hasSetup
+            isLoggedIn = false,
+            hasCompletedVehicleSetup = false
         )
     }
 

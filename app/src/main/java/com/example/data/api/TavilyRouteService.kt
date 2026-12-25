@@ -3,7 +3,6 @@ package com.example.data.api
 import android.util.Log
 import com.example.BuildConfig
 import com.example.data.model.SafeRoutePlan
-import com.example.data.routing.HighwayCorridorEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
