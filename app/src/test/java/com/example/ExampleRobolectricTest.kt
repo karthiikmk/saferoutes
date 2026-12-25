@@ -74,7 +74,7 @@ class ExampleRobolectricTest {
 
     @Test
     fun `verify routing engine modes`() {
-        assertEquals(4, RoutingEngineMode.values().size)
+        assertEquals(5, RoutingEngineMode.values().size)
         assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.CLAUDE))
         assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.GEMINI))
         assertTrue(RoutingEngineMode.values().contains(RoutingEngineMode.DETERMINISTIC))
