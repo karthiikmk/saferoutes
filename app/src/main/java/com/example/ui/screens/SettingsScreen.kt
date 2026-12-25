@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AppThemeMode
 import com.example.data.repository.RoutingEngineMode
-import com.example.ui.components.GoogleSignInDialog
 import com.example.ui.theme.HighwayGreen
 import com.example.ui.theme.NLineBluePrimary
 import com.example.ui.theme.NLineRedAccent
@@ -90,8 +89,6 @@ fun SettingsScreen(
     val carDetails by viewModel.carDetails.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val engineMode by viewModel.engineMode.collectAsState()
-
-    var showSignInDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -204,19 +201,11 @@ fun SettingsScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f))
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // Account Actions: Switch Account / Log Out
+                        // Account Actions: Log Out
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(
-                                onClick = { showSignInDialog = true },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Switch Account", fontSize = 12.sp)
-                            }
-
                             Button(
                                 onClick = {
                                     viewModel.signOut()
@@ -351,19 +340,4 @@ fun SettingsScreen(
         }
     }
 
-    if (showSignInDialog) {
-        GoogleSignInDialog(
-            currentUser = userProfile,
-            currentCar = carDetails,
-            onDismiss = { showSignInDialog = false },
-            onSignInSuccess = { email, name, updatedCar ->
-                viewModel.signInWithGoogle(email, name, updatedCar)
-                showSignInDialog = false
-            },
-            onSignOut = {
-                viewModel.signOut()
-                onLogoutSuccess()
-            }
-        )
-    }
 }

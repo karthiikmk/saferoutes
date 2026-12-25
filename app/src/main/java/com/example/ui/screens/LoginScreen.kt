@@ -73,21 +73,6 @@ fun LoginScreen(
     val existingUser by viewModel.userProfile.collectAsState()
     val scope = rememberCoroutineScope()
 
-    var emailInput by remember { mutableStateOf(existingUser.email) }
-    var nameInput by remember { mutableStateOf(existingUser.displayName) }
-
-    // Google Sign-In Sheet States
-    var showGoogleAccountSheet by remember { mutableStateOf(false) }
-    var isAuthorizing by remember { mutableStateOf(false) }
-    var authorizedEmail by remember { mutableStateOf("") }
-    var showCustomAccountInput by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    fun completeLogin(email: String, name: String) {
-        viewModel.signInWithGoogle(email, name, markSetupComplete = false)
-        onLoginSuccess()
-    }
-
     var isLoading by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -117,7 +102,7 @@ fun LoginScreen(
                             val clientId = if (clientIdRes != 0) context.getString(clientIdRes) else null
 
                             if (clientId.isNullOrBlank()) {
-                                showGoogleAccountSheet = true
+                                android.widget.Toast.makeText(context, "Google sign-in isn't set up in this build.", android.widget.Toast.LENGTH_LONG).show()
                                 isLoading = false
                             } else {
                                 val signInOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -145,8 +130,7 @@ fun LoginScreen(
                                         android.util.Log.w("Auth", "Google Sign-In cancelled: ${e.message}")
                                     } catch (e: Exception) {
                                         android.util.Log.e("Auth", "Google Sign-In failed: ${e.message}", e)
-                                        showGoogleAccountSheet = true
-                                        android.widget.Toast.makeText(context, "Redirecting to manual account selector.", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(context, "Google sign-in failed. Please try again.", android.widget.Toast.LENGTH_LONG).show()
                                     } finally {
                                         isLoading = false
                                     }
@@ -387,166 +371,6 @@ fun LoginScreen(
 
             item {
                 Spacer(modifier = Modifier.height(24.dp))
-            }
-        }
-    }
-
-    // Google Sign-In Account Chooser Bottom Sheet
-    if (showGoogleAccountSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                if (!isAuthorizing) {
-                    showGoogleAccountSheet = false
-                }
-            },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Header with Google Branding
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "G",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Sign in with Google",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Choose an account to continue to SafeTrip India",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                if (isAuthorizing) {
-                    // Authorizing Spinner & Verification View
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        if (authorizedEmail.isNotEmpty()) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Authorized",
-                                tint = HighwayGreen,
-                                modifier = Modifier.size(54.dp)
-                            )
-                            Text(
-                                text = "Authorized as $authorizedEmail",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = HighwayGreen
-                            )
-                            Text(
-                                text = "Navigating to Vehicle Setup...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(48.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 3.dp
-                            )
-                            Text(
-                                text = "Authorizing with Google...",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Verifying OAuth2 credentials & cloud session",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    val fallbackContext = androidx.compose.ui.platform.LocalContext.current
-                    Text(
-                        text = "Play Services is not active on this environment. Please sign in by manually entering your Google Account details below:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = emailInput,
-                            onValueChange = { emailInput = it },
-                            label = { Text("Google Email") },
-                            placeholder = { Text("e.g. user@gmail.com") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("signin_email_input")
-                        )
-                        OutlinedTextField(
-                            value = nameInput,
-                            onValueChange = { nameInput = it },
-                            label = { Text("Your Name") },
-                            placeholder = { Text("e.g. John Doe") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("signin_name_input")
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Button(
-                            onClick = {
-                                if (emailInput.isNotBlank() && nameInput.isNotBlank()) {
-                                    scope.launch {
-                                        isAuthorizing = true
-                                        delay(1500)
-                                        isAuthorizing = false
-                                        showGoogleAccountSheet = false
-                                        completeLogin(emailInput, nameInput)
-                                    }
-                                } else {
-                                    android.widget.Toast.makeText(fallbackContext, "Please enter both your email and name to sign in.", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().testTag("confirm_signin_button"),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Authorize & Continue")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "To continue, Google will share your name, email address, and profile picture with SafeTrip India. Review SafeTrip's Privacy Policy and Terms of Service.",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
             }
         }
     }

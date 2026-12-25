@@ -100,6 +100,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `saved session without google sign-in is logged out`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        UserSessionManager(context).signInWithGoogle("demo@example.com", "Demo Driver")
+
+        assertEquals(false, UserSessionManager(context).userProfile.value.isLoggedIn)
+    }
+
+    @Test
     fun `verify place autocomplete service returns highway hubs`() = runBlocking {
         val results = com.example.data.api.PlaceAutocompleteService.searchPlaces("Chennai")
         assertTrue(results.isNotEmpty())

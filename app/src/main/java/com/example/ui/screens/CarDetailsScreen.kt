@@ -78,6 +78,14 @@ import com.example.ui.theme.HighwayGreen
 import com.example.ui.theme.NLineRedAccent
 import com.example.ui.viewmodel.RouteViewModel
 
+data class VehicleCheckItem(
+    val id: String,
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val isCritical: Boolean = false
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarDetailsScreen(
