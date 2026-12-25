@@ -109,11 +109,12 @@ fun LoginScreen(
                         onClick = {
                             isLoading = true
                             val credentialManager = androidx.credentials.CredentialManager.create(context)
-                            val clientId = try {
-                                context.getString(com.example.R.string.default_web_client_id)
-                            } catch (e: Exception) {
-                                null
-                            }
+                            // Generated from google-services.json, which is not committed,
+                            // so look it up by name to keep the build working without it.
+                            val clientIdRes = context.resources.getIdentifier(
+                                "default_web_client_id", "string", context.packageName
+                            )
+                            val clientId = if (clientIdRes != 0) context.getString(clientIdRes) else null
 
                             if (clientId.isNullOrBlank()) {
                                 showGoogleAccountSheet = true
