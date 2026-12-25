@@ -50,9 +50,9 @@ class GeminiRouteService {
         }
 
         if (apiKey.isNullOrBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            // Use smart offline route builder
-            Log.d("GeminiRouteService", "Using built-in safe routing engine (no Gemini API key)")
-            return@withContext Result.success(buildOfflineSafeRoute(origin, destination))
+            return@withContext Result.failure(IllegalStateException(
+                "No AI API key is configured. Add apiKey to the active engine's document in Firestore config, or set GEMINI_API_KEY in .env."
+            ))
         }
 
         try {
@@ -80,8 +80,8 @@ class GeminiRouteService {
 
             val response = client.newCall(request).execute()
             if (!response.isSuccessful) {
-                Log.w("GeminiRouteService", "API error ${response.code}, falling back to built-in generator")
-                return@withContext Result.success(buildOfflineSafeRoute(origin, destination))
+                Log.w("GeminiRouteService", "API error ${response.code}")
+                return@withContext Result.failure(IllegalStateException("Gemini request failed (HTTP ${response.code}). Check the API key and model."))
             }
 
             val responseBody = response.body?.string().orEmpty()
@@ -89,7 +89,7 @@ class GeminiRouteService {
             Result.success(parsedPlan)
         } catch (e: Exception) {
             Log.e("GeminiRouteService", "Gemini call failed", e)
-            Result.success(buildOfflineSafeRoute(origin, destination))
+            Result.failure(IllegalStateException("Gemini request failed: ${e.message}"))
         }
     }
 
@@ -177,23 +177,13 @@ ${if (notes.isNotBlank()) "Additional notes: $notes" else ""}
     }
 
     private fun parseGeminiResponse(rawJson: String, origin: String, destination: String): SafeRoutePlan {
-        return try {
-            val root = JSONObject(rawJson)
-            val candidates = root.optJSONArray("candidates")
-            val firstCandidate = candidates?.optJSONObject(0)
-            val content = firstCandidate?.optJSONObject("content")
-            val parts = content?.optJSONArray("parts")
-            val text = parts?.optJSONObject(0)?.optString("text").orEmpty()
-
-            if (text.isBlank()) {
-                return buildOfflineSafeRoute(origin, destination)
-            }
-
-            parseFormattedText(text, origin, destination)
-        } catch (e: Exception) {
-            Log.e("GeminiRouteService", "Parse error", e)
-            buildOfflineSafeRoute(origin, destination)
-        }
+        val text = JSONObject(rawJson)
+            .optJSONArray("candidates")?.optJSONObject(0)
+            ?.optJSONObject("content")
+            ?.optJSONArray("parts")?.optJSONObject(0)
+            ?.optString("text").orEmpty()
+        check(text.isNotBlank()) { "empty answer" }
+        return parseFormattedText(text, origin, destination)
     }
 
     fun parseFormattedText(text: String, origin: String, destination: String): SafeRoutePlan {
@@ -496,9 +486,5 @@ ${if (notes.isNotBlank()) "Additional notes: $notes" else ""}
             .split("\\s+".toRegex())
             .filter { it.isNotBlank() }
             .joinToString("+")
-    }
-
-    fun buildOfflineSafeRoute(origin: String, destination: String): SafeRoutePlan {
-        return com.example.data.routing.HighwayCorridorEngine.resolveSafeRoute(origin, destination)
     }
 }
